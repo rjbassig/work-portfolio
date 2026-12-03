@@ -13,9 +13,8 @@ export function ErrorPage({ code, tip }: ErrorPageProps) {
       <div className={styles.stars} aria-hidden="true" />
       <div className={styles.composition}>
         <div className={styles.saturn}>
-          <Saturn interactive />
+          <Saturn interactive autoRotate={false} revealImmediately />
         </div>
-        <p className={styles.instruction}>DRAG TO EXPLORE</p>
         <h1 id="error-code" className={styles.code}>{code}</h1>
         <p className={styles.tip}>Tip: {tip}</p>
         <Link className={styles.return} href="/" aria-label="Return to the portfolio homepage">

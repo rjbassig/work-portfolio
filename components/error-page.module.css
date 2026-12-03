@@ -62,17 +62,11 @@
   margin-bottom: 6px;
 }
 
-.instruction,
 .tip,
 .return {
   font: 10px/1.6 "DM Mono", monospace;
   letter-spacing: .1em;
   text-transform: uppercase;
-}
-
-.instruction {
-  color: var(--muted);
-  margin: 0 0 24px;
 }
 
 .code {
@@ -111,7 +105,6 @@
   .page { min-height: calc(100vh - 120px); }
   .composition { padding: 20px 0 35px; }
   .saturn { height: 175px; width: min(100%, 320px); }
-  .instruction { margin-bottom: 19px; }
   .code { font-size: clamp(26px, 9vw, 42px); }
   .tip { margin: 15px 0 23px; font-size: 9px; }
 }
