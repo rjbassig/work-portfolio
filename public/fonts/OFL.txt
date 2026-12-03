@@ -1,0 +1,4 @@
+Copyright 2011 The Press Start 2P Project Authors (https://github.com/sktfonts/PressStart2P)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+The complete license is available at https://scripts.sil.org/OFL.

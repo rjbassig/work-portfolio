@@ -1,0 +1,121 @@
+.page {
+  position: relative;
+  min-height: calc(100vh - 150px);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+@font-face {
+  font-family: "Press Start 2P";
+  src: url("/fonts/press-start-2p.ttf") format("truetype");
+  font-display: swap;
+  font-weight: 400;
+  font-style: normal;
+}
+
+.stars,
+.stars::before,
+.stars::after {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  content: "";
+}
+
+.stars {
+  z-index: -2;
+  opacity: .62;
+  background-image:
+    radial-gradient(circle at 12% 19%, rgba(231,232,225,.75) 0 1px, transparent 1.5px),
+    radial-gradient(circle at 24% 73%, rgba(231,232,225,.48) 0 1px, transparent 1.5px),
+    radial-gradient(circle at 39% 31%, rgba(231,232,225,.42) 0 1.5px, transparent 2px),
+    radial-gradient(circle at 57% 16%, rgba(231,232,225,.65) 0 1px, transparent 1.5px),
+    radial-gradient(circle at 73% 62%, rgba(231,232,225,.5) 0 1px, transparent 1.5px),
+    radial-gradient(circle at 86% 28%, rgba(231,232,225,.65) 0 1px, transparent 1.5px),
+    radial-gradient(circle at 91% 84%, rgba(231,232,225,.4) 0 1px, transparent 1.5px);
+}
+
+.stars::before {
+  opacity: .45;
+  background-image:
+    radial-gradient(circle at 8% 84%, rgba(149,170,173,.6) 0 1px, transparent 1.5px),
+    radial-gradient(circle at 49% 78%, rgba(149,170,173,.5) 0 1px, transparent 1.5px),
+    radial-gradient(circle at 67% 43%, rgba(149,170,173,.55) 0 1px, transparent 1.5px),
+    radial-gradient(circle at 78% 12%, rgba(149,170,173,.6) 0 1px, transparent 1.5px);
+}
+
+.composition {
+  width: min(100% - 36px, 620px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  text-align: center;
+  padding: 36px 0 54px;
+}
+
+.saturn {
+  width: min(100%, 380px);
+  height: 245px;
+  margin-bottom: 6px;
+}
+
+.instruction,
+.tip,
+.return {
+  font: 10px/1.6 "DM Mono", monospace;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+.instruction {
+  color: var(--muted);
+  margin: 0 0 24px;
+}
+
+.code {
+  margin: 0;
+  color: var(--ink);
+  font: 400 clamp(22px, 5vw, 52px)/1.35 "Press Start 2P", "DM Mono", monospace;
+  letter-spacing: .02em;
+  text-transform: uppercase;
+  text-shadow: 3px 0 0 color-mix(in srgb, var(--accent) 24%, transparent);
+}
+
+.tip {
+  max-width: 470px;
+  margin: 19px 0 27px;
+  color: var(--muted);
+  letter-spacing: .04em;
+  text-transform: none;
+}
+
+.return {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  border: 1px solid var(--rule);
+  padding: 11px 16px;
+  color: var(--ink);
+  transition: color .22s ease, background-color .22s ease, border-color .22s ease, transform .22s ease;
+}
+
+.return span { font-size: 15px; line-height: 1; }
+.return:hover,
+.return:focus-visible { background: var(--panel); border-color: var(--accent); transform: translateY(-2px); }
+.return:focus-visible { outline: 1px solid var(--ink); outline-offset: 4px; }
+
+@media (max-width: 800px) {
+  .page { min-height: calc(100vh - 120px); }
+  .composition { padding: 20px 0 35px; }
+  .saturn { height: 175px; width: min(100%, 320px); }
+  .instruction { margin-bottom: 19px; }
+  .code { font-size: clamp(26px, 9vw, 42px); }
+  .tip { margin: 15px 0 23px; font-size: 9px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .return { transition: none; }
+}
