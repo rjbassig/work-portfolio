@@ -10,6 +10,7 @@ export function generateStaticParams() {
 
 export default async function ErrorPreview({ params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;
+  if (process.env.NODE_ENV === "production") notFound();
   if (!previewCodes.includes(code as ErrorCode)) notFound();
   return <ErrorPage code={`ERROR ${code}`} tip={errorCopy[code as ErrorCode]} />;
 }
