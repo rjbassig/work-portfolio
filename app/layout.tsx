@@ -6,20 +6,25 @@ import { PageMeta } from "@/components/page-meta";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { CinematicIntro } from "@/components/cinematic-intro";
 
-const siteDescription = "Randall Bassig's personal portfolio featuring data science, machine learning, software engineering, research projects, and writing.";
+const siteTitle = "randall bassig";
+const siteDescription = "randall's portfolio";
 
 export const metadata: Metadata = {
-  title: "randall’s portfolio",
+  title: siteTitle,
   description: siteDescription,
   metadataBase: new URL("https://rjbassig.dev"),
   alternates: { canonical: "/" },
   robots: { index: true, follow: true },
-  openGraph: { title: "randall’s portfolio", description: siteDescription, siteName: "randall’s portfolio", type: "website", url: "/" },
-  twitter: { card: "summary", title: "randall’s portfolio", description: siteDescription },
+  openGraph: { title: siteTitle, description: siteDescription, siteName: siteDescription, type: "website", url: "/" },
+  twitter: { card: "summary", title: siteTitle, description: siteDescription },
   icons: {
-    icon: [{ url: "/icon.png", type: "image/png", sizes: "32x32" }, { url: "/favicon.ico", type: "image/x-icon" }],
+    icon: [
+      { url: "/icon-48.png", type: "image/png", sizes: "48x48" },
+      { url: "/icon-96.png", type: "image/png", sizes: "96x96" },
+      { url: "/favicon.ico", type: "image/x-icon" },
+    ],
     shortcut: "/favicon.ico",
-    apple: "/icon.png",
+    apple: "/icon-96.png",
   },
 };
 const themeScript = `try{var t=localStorage.getItem('theme');document.documentElement.dataset.theme=t==='light'?'light':'dark'}catch(e){document.documentElement.dataset.theme='dark'}`;
