@@ -14,6 +14,17 @@ const nextConfig: NextConfig = {
   outputFileTracingRoot: path.join(__dirname),
   distDir: process.env.NEXT_DIST_DIR || ".next",
   productionBrowserSourceMaps: false,
-  async headers() { return [{ source: "/(.*)", headers: securityHeaders }]; },
+  async headers() {
+    return [
+      { source: "/(.*)", headers: securityHeaders },
+      {
+        source: "/stockfish/stockfish-17.1-lite-single-03e3232.js",
+        headers: [{
+          key: "Content-Security-Policy",
+          value: "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'",
+        }],
+      },
+    ];
+  },
 };
 export default nextConfig;
