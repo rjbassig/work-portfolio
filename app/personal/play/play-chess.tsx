@@ -1,12 +1,12 @@
 "use client";
 
 import { Chess, type Color, type Move, type PieceSymbol, type Square } from "chess.js";
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { Chessboard, chessPieces } from "@/components/chessboard";
+import { openingName, repertoireMove } from "./opening-book";
 import { useStockfish } from "./use-stockfish";
 import styles from "./play.module.css";
 
-const pieces = { k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" };
 const names = { k: "king", q: "queen", r: "rook", b: "bishop", n: "knight", p: "pawn" };
 const choices = [["w", "♔", "White"], ["b", "♚", "Black"], ["random", "♘", "Random"]] as const;
 const colorName = (color: Color) => color === "w" ? "White" : "Black";
@@ -14,11 +14,23 @@ const colorName = (color: Color) => color === "w" ? "White" : "Black";
 export function PlayChess() {
   const [choice, setChoice] = useState<Color | "random">("w");
   const [color, setColor] = useState<Color | null>(null);
+  const [setup, setSetup] = useState(false);
   const [session, setSession] = useState(0);
   const [sound, setSound] = useState(false);
   const audio = useRef<AudioContext | null>(null);
+  const launch = useRef<HTMLButtonElement>(null);
+  const close = useRef<HTMLButtonElement>(null);
 
   useEffect(() => () => { void audio.current?.close(); }, []);
+  useEffect(() => {
+    if (setup) close.current?.focus();
+  }, [setup]);
+
+  function exit() {
+    setColor(null);
+    setSetup(false);
+    launch.current?.focus();
+  }
 
   function toggleSound() {
     if (!sound) {
@@ -47,14 +59,22 @@ export function PlayChess() {
     tone.stop(now + 0.09);
   }
 
-  return <section className={`shell ${styles.page}`}>
-    <Link href="/personal" className="back-link">← Return to Personal</Link>
-    <h1>Play Me</h1>
-    {color ? <Game key={session} color={color} onReset={() => setSession((value) => value + 1)}
-      onChangeColor={() => setColor(null)} sound={sound} onToggleSound={toggleSound} playSound={playSound} /> :
-      <div className={styles.setup}>
-        <h2>Think you can beat me?</h2>
-        <p>Challenge a chess bot configured to play around my Elo rating of ~1800.</p>
+  return <>
+    <div className="personal-intro"><h1>randall bassig <span>
+      <button ref={launch} className={styles.launch} aria-controls="chess"
+        aria-expanded={setup || color !== null} onClick={() => !color && setSetup(true)}>
+        Play Me →
+      </button>
+    </span></h1></div>
+    <section className={`game-study ${styles.page}`} id="chess" aria-label="Personal chess">
+      <Chessboard suspended={color !== null} overlay={setup && <div className={styles.shade} onKeyDown={(event) => {
+        if (event.key === "Escape") exit();
+      }}>
+      <div className={styles.setup} role="group" aria-label="Play Me setup">
+        <button ref={close} className={styles.close} onClick={exit} aria-label="Close chess setup">×</button>
+        <h2>Play Me</h2>
+        <strong>Think you can beat me?</strong>
+        <p>Challenge a chess bot that plays around my Elo rating of ~1800 and follows my personal opening repertoire.</p>
         <fieldset>
           <legend>Choose your color</legend>
           <div className={styles.choices}>
@@ -64,19 +84,23 @@ export function PlayChess() {
             </label>)}
           </div>
         </fieldset>
-        <button autoFocus={session > 0} onClick={() => setColor(choice === "random" ? (Math.random() < 0.5 ? "w" : "b") : choice)}>Start Game</button>
-      </div>}
-    <p className={styles.credit}>
-      <a href="https://github.com/nmrugg/stockfish.js/tree/f9512ef">Stockfish 17.1 Lite source</a>
-      {" · "}<a href="/stockfish/Copying.txt">GPLv3 license</a>
-    </p>
-  </section>;
+        <button onClick={() => {
+          setSetup(false);
+          setColor(choice === "random" ? (Math.random() < 0.5 ? "w" : "b") : choice);
+        }}>Start Game</button>
+      </div></div>} />
+      {color && <Game key={session} color={color} onReset={() => setSession((value) => value + 1)}
+        onChangeColor={() => { setColor(null); setSetup(true); }} onExit={exit}
+        sound={sound} onToggleSound={toggleSound} playSound={playSound} />}
+    </section>
+  </>;
 }
 
-function Game({ color, onReset, onChangeColor, sound, onToggleSound, playSound }: {
+function Game({ color, onReset, onChangeColor, onExit, sound, onToggleSound, playSound }: {
   color: Color;
   onReset: () => void;
   onChangeColor: () => void;
+  onExit: () => void;
   sound: boolean;
   onToggleSound: () => void;
   playSound: (move: Move) => void;
@@ -97,7 +121,11 @@ function Game({ color, onReset, onChangeColor, sound, onToggleSound, playSound }
   const yourTurn = !ended && game.turn() === color;
   const legal = selected && yourTurn ? game.moves({ square: selected, verbose: true }) : [];
   const moves = history.map((move) => move.lan).join(" ");
-  const position = !ended && !yourTurn ? (moves ? `position startpos moves ${moves}` : "position startpos") : null;
+  const bookMove = !ended && !yourTurn ? repertoireMove(game, history.length) : null;
+  const position = !ended && !yourTurn && !bookMove ? (moves ? `position startpos moves ${moves}` : "position startpos") : null;
+  const [engineStarted, setEngineStarted] = useState(false);
+  const opening = openingName(history);
+  const applyRef = useRef(applyMove);
 
   function applyMove(move: string | { from: Square; to: Square; promotion?: PieceSymbol }) {
     try {
@@ -112,7 +140,15 @@ function Game({ color, onReset, onChangeColor, sound, onToggleSound, playSound }
     }
   }
 
-  const engine = useStockfish(!ended, position, applyMove);
+  useEffect(() => { applyRef.current = applyMove; });
+  useEffect(() => {
+    if (position !== null) setEngineStarted(true);
+    if (!bookMove) return;
+    const timer = window.setTimeout(() => applyRef.current(bookMove), 220);
+    return () => window.clearTimeout(timer);
+  }, [bookMove, position, moves]);
+
+  const engine = useStockfish(!ended && (engineStarted || position !== null), position, applyMove);
   const squares = game.board().flat();
   if (color === "b") squares.reverse();
   const files = color === "w" ? "abcdefgh" : "hgfedcba";
@@ -120,8 +156,9 @@ function Game({ color, onReset, onChangeColor, sound, onToggleSound, playSound }
   const status = resigned ? "Randall wins by resignation." :
     game.isCheckmate() ? (game.turn() === color ? "Randall wins." : "You won!") :
     game.isDraw() ? "It's a draw." :
+    yourTurn ? "Your turn" : bookMove ? "Randall is thinking…" :
     engine.failed ? "Stockfish could not respond." :
-    !engine.ready ? "Loading Stockfish…" : yourTurn ? "Your turn" : "Randall is thinking…";
+    !engine.ready ? "Loading Stockfish…" : "Randall is thinking…";
 
   useEffect(() => {
     if (!open) return;
@@ -163,11 +200,11 @@ function Game({ color, onReset, onChangeColor, sound, onToggleSound, playSound }
     action();
   }
 
-  return <section aria-label="Chess game">
+  return <section className={styles.game} aria-label="Chess game">
     <div className={styles.gameHeader}>
       <div><strong>Randall</strong> <span>~1800 Elo · Chess Bot</span></div>
       <div className={styles.settings} ref={settings}>
-        <button type="button" ref={gear} className={styles.gear} aria-label="Game settings" aria-expanded={open}
+        <button autoFocus type="button" ref={gear} className={styles.gear} aria-label="Game settings" aria-expanded={open}
           aria-controls="chess-settings" onClick={() => setOpen(!open)}>
           <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
             <path d="M10 3h4l.7 2.6 1.6.9 2.6-.7 2 3.4-1.9 1.9v1.8l1.9 1.9-2 3.4-2.6-.7-1.6.9L14 21h-4l-.7-2.6-1.6-.9-2.6.7-2-3.4L5 12.9v-1.8L3.1 9.2l2-3.4 2.6.7 1.6-.9L10 3Z" />
@@ -181,22 +218,23 @@ function Game({ color, onReset, onChangeColor, sound, onToggleSound, playSound }
             setResigned(true);
           })}>Resign</button>
           <button onClick={() => confirmAction("Reset this game?", onReset)}>Reset Game</button>
-          <button onClick={onChangeColor}>Change Color</button>
+          <button onClick={() => confirmAction("Change color and abandon this game?", onChangeColor)}>Change Color</button>
           <button type="button" role="switch" aria-checked={sound} aria-label="Sound Effects" onClick={onToggleSound}>
             Sound Effects <span aria-hidden="true">{sound ? "On" : "Off"}</span>
           </button>
+          <button onClick={() => confirmAction("Exit this game and return to the replay?", onExit)}>Exit Game</button>
         </div>}
       </div>
     </div>
     <div className={styles.gameGrid}>
       <div>
-        <div ref={board} className={styles.board} role="group" aria-label={`Chessboard, ${colorName(color)} at bottom`}>
+        <div ref={board} className={`proper-board ${styles.board}`} role="group" aria-label={`Chessboard, ${colorName(color)} at bottom`}>
           {squares.map((piece, index) => {
             const row = Math.floor(index / 8);
             const col = index % 8;
             const square = `${files[col]}${ranks[row]}` as Square;
             const target = legal.some((move) => move.to === square);
-            return <button type="button" key={square} data-square={square} data-dark={(row + col) % 2 === 1}
+            return <button type="button" key={square} data-square={square} className={(row + col) % 2 ? "dark" : "light"}
               data-last={last?.from === square || last?.to === square} data-target={target}
               data-check={piece?.type === "k" && piece.color === game.turn() && game.inCheck()}
               aria-label={piece ? `${square}, ${colorName(piece.color)} ${names[piece.type]}` : square}
@@ -225,14 +263,14 @@ function Game({ color, onReset, onChangeColor, sound, onToggleSound, playSound }
               onClick={() => chooseSquare(square)}>
               {col === 0 && <small className={styles.rank} aria-hidden="true">{ranks[row]}</small>}
               {row === 7 && <small className={styles.file} aria-hidden="true">{files[col]}</small>}
-              {piece && <span className={styles.piece} data-color={piece.color} aria-hidden="true">{pieces[piece.type]}</span>}
+              {piece && <b className={piece.color} aria-hidden="true">{chessPieces[piece.color][piece.type]}</b>}
             </button>;
           })}
           {promotion && <div className={styles.promotion} role="group" aria-label="Promote pawn">
             <strong>Promote pawn</strong>
             {(["q", "r", "b", "n"] as const).map((type) => <button type="button" key={type}
               autoFocus={type === "q"} aria-label={`Promote to ${names[type]}`}
-              onClick={() => { applyMove({ ...promotion, promotion: type }); board.current?.querySelector<HTMLButtonElement>('[tabindex="0"]')?.focus(); }}>{pieces[type]}</button>)}
+              onClick={() => { applyMove({ ...promotion, promotion: type }); board.current?.querySelector<HTMLButtonElement>('[tabindex="0"]')?.focus(); }}>{chessPieces[color][type]}</button>)}
             <button type="button" onClick={() => { setPromotion(null); board.current?.querySelector<HTMLButtonElement>('[tabindex="0"]')?.focus(); }}>Cancel</button>
           </div>}
         </div>
@@ -240,6 +278,7 @@ function Game({ color, onReset, onChangeColor, sound, onToggleSound, playSound }
       </div>
       <aside className={styles.details} aria-label="Game information">
         <p role="status">{status}</p>
+        {opening && <p className={styles.opening}>{opening}</p>}
         {engine.failed && !ended && <button onClick={engine.retry}>Retry Engine</button>}
         <h2>Move history</h2>
         {history.length ? <ol className={styles.history} aria-label="Moves in algebraic notation">
@@ -252,14 +291,18 @@ function Game({ color, onReset, onChangeColor, sound, onToggleSound, playSound }
           return <div className={styles.captures} key={player}>
             {player === color ? "You" : "Randall"}
             <span>{captured.length ? captured.map((move, index) =>
-              <span key={index} aria-label={names[move.captured!]}>{pieces[move.captured!]}</span>) : "—"}</span>
+              <span key={index} aria-label={names[move.captured!]}>{chessPieces[player === "w" ? "b" : "w"][move.captured!]}</span>) : "—"}</span>
           </div>;
         })}
         {ended && <div className={styles.actions}>
           <button onClick={onReset}>Rematch</button>
           <button onClick={onChangeColor}>Change Color</button>
-          <Link href="/personal">Return to Personal</Link>
+          <button onClick={onExit}>Exit Game</button>
         </div>}
+        <p className={styles.credit}>
+          <a href="https://github.com/nmrugg/stockfish.js/tree/f9512ef">Stockfish source</a>
+          {" · "}<a href="/stockfish/Copying.txt">GPLv3 license</a>
+        </p>
       </aside>
     </div>
   </section>;
